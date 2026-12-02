@@ -1,0 +1,6 @@
+_src/*.html
+_src/*.txt
+_src/*.pdf
+_src/check.py
+_src/inspect.py
+_src/prep.py
