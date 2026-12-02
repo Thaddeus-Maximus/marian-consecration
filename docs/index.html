@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07182f">
+  <title>Preparation for Total Consecration</title>
+  <meta name="description" content="St. Louis de Montfort’s 33-day preparation for total consecration to Jesus through Mary. The reading and the prayers for each day.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the reading</a>
+  <div class="wrap">
+    <header class="site">
+      <p class="star" aria-hidden="true">✦</p>
+      <p class="eyebrow">Saint Louis-Marie de Montfort</p>
+      <h1>Total Consecration<br><em>to Jesus through Mary</em></h1>
+    </header>
+
+    <nav class="daynav" id="daynav" aria-label="Days" hidden>
+      <div class="nav-row">
+        <button type="button" id="prev">Previous</button>
+        <button type="button" id="next">Next</button>
+        <button type="button" id="today-btn">Today</button>
+      </div>
+      <label class="jump">Go to
+        <select id="jump"></select>
+      </label>
+      <button type="button" id="settings-btn">Settings &amp; Guide</button>
+    </nav>
+
+    <main id="main" tabindex="-1">
+      <noscript>
+        <p class="sheet">This page needs JavaScript to show the day. The readings travel with the page, in <code>data.js</code>.</p>
+      </noscript>
+    </main>
+
+    <footer>
+      <p>Readings follow St. Louis de Montfort’s preparation: Sacred Scripture in the Douay–Rheims translation, <em>The Imitation of Christ</em>, <em>The Secret of Mary</em>, and <em>True Devotion to the Blessed Virgin Mary</em>. These texts are in the public domain.</p>
+      <p>Dates, your name, and the days you mark as prayed stay in this browser. Nothing is sent anywhere.</p>
+    </footer>
+  </div>
+
+  <dialog id="settings" class="modal" aria-labelledby="modal-heading">
+    <div class="modal-head">
+      <div>
+        <p class="kicker">Begin here</p>
+        <h2 id="modal-heading">Your dates &amp; the preparation</h2>
+      </div>
+      <button type="button" id="close-settings" aria-label="Close">Close</button>
+    </div>
+    <div class="modal-body">
+      <p class="lede modal-lede">Thirty-three days of preparation. Choose the day you begin, or the day you will consecrate. This page remembers, and gives the reading and the prayers for the day.</p>
+      <div class="setting-row">
+        <span class="setting-label">Text size</span>
+        <div class="size" role="group" aria-label="Text size">
+          <button type="button" data-size="sm" aria-label="Smaller text">A</button>
+          <button type="button" data-size="md" aria-pressed="true" aria-label="Default text">A</button>
+          <button type="button" data-size="lg" aria-label="Larger text">A</button>
+        </div>
+      </div>
+      <section class="panel" aria-labelledby="sched-heading">
+        <div class="panel-head">
+          <h3 id="sched-heading">Your dates</h3>
+          <p class="saved">Saved on this device</p>
+        </div>
+        <div class="dates">
+          <label>Begin on
+            <input type="date" id="start-date" name="start" autocomplete="off">
+          </label>
+          <label>Consecrate on
+            <input type="date" id="end-date" name="end" autocomplete="off">
+          </label>
+          <label>Or a Marian feast
+            <select id="feast">
+              <option value="">Choose a feast…</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">The two dates stay 33 days apart. The consecration is made on the second, after the preparation. St. Louis preferred the Annunciation.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="begin-today">Begin today</button>
+          <button type="button" id="clear-dates">Clear dates</button>
+          <label class="check"><input type="checkbox" id="latin"> Hymns in Latin</label>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+        <div class="progress" id="progress" hidden>
+          <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="33" aria-valuenow="0">
+            <span id="bar-fill"></span>
+          </div>
+          <p id="progress-label"></p>
+        </div>
+      </section>
+      <div id="explanation" class="explanation"></div>
+    </div>
+  </dialog>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

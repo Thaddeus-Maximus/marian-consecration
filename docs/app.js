@@ -95,6 +95,8 @@
   const barFill = $("bar-fill");
   const progressLabel = $("progress-label");
   const latinBox = $("latin");
+  const settingsDialog = $("settings");
+  const explanation = $("explanation");
 
   function load(key, fallback) {
     try {
@@ -246,7 +248,7 @@
 
   function explicitView() {
     const h = location.hash.replace(/^#\/?/, "");
-    if (h === "guide") return { type: "guide" };
+    if (h === "guide" || h === "welcome") return { type: "welcome" };
     if (h === "consecration") return { type: "consecration" };
     const m = /^day\/(\d+)$/.exec(h);
     if (m) {
@@ -260,13 +262,13 @@
     const v = explicitView();
     if (v.type !== "today") return v;
     const start = getStart();
-    if (!start) return { type: "guide" };
+    if (!start) return { type: "welcome" };
     const info = place(start, today());
     if (info.kind === "prep") return { type: "day", n: info.day };
     if (info.kind === "consecration" || info.kind === "after") {
       return { type: "consecration", renewal: info.kind === "after" };
     }
-    return { type: "guide" };
+    return { type: "welcome" };
   }
 
   function go(hash) {
@@ -292,7 +294,17 @@
   function setStart(date) {
     save(KEY_START, iso(date));
     syncInputs();
-    render();
+    closeSettings();
+    go("#/today");
+  }
+
+  function openSettings() {
+    buildExplanation();
+    if (!settingsDialog.open) settingsDialog.showModal();
+    if (!getStart()) startInput.focus();
+  }
+  function closeSettings() {
+    if (settingsDialog.open) settingsDialog.close();
   }
 
   function updateChrome(view) {
@@ -300,9 +312,9 @@
     const now = today();
     const info = start ? place(start, now) : null;
     $("daynav").hidden = false;
-    $("prev").disabled = view.type === "guide";
+    $("prev").disabled = view.type === "welcome";
     $("next").disabled = view.type === "consecration";
-    jumpSelect.value = view.type === "guide" ? "guide" : view.type === "consecration" ? "34" : String(view.n);
+    jumpSelect.value = view.type === "welcome" ? "welcome" : view.type === "consecration" ? "34" : String(view.n);
 
     const viewingToday = !!(info && (
       (info.kind === "prep" && view.type === "day" && view.n === info.day) ||
@@ -348,23 +360,23 @@
   function banner(view) {
     const start = getStart();
     if (!start) {
-      if (view.type === "guide") return "";
-      return "<p class=\"quiet noprint\">Not on a schedule. <a href=\"#/guide\">Choose a start or a feast</a> to follow day by day.</p>";
+      if (view.type === "welcome") return "";
+      return "<p class=\"quiet noprint\">Not on a schedule. <button type=\"button\" class=\"link\" data-action=\"settings\">Choose a start or a feast</button> to follow day by day.</p>";
     }
     const info = place(start, today());
     if (view.type === "day" && info.kind === "prep" && view.n !== info.day) {
       return "<p class=\"banner noprint\">Showing day " + view.n + ". <a href=\"#/today\">Today is day " + info.day + ".</a></p>";
     }
     if (view.type === "day" && info.kind === "before") {
-      return "<p class=\"banner noprint\">Preparation has not begun. <a href=\"#/guide\">Back to the overview</a></p>";
+      return "<p class=\"banner noprint\">Preparation has not begun. <button type=\"button\" class=\"link\" data-action=\"settings\">Back to your dates</button></p>";
     }
     if (view.type === "day" && (info.kind === "consecration" || info.kind === "after")) {
       return "<p class=\"banner noprint\">The preparation is complete. <a href=\"#/consecration\">The act of consecration</a></p>";
     }
-    if (view.type === "guide" && info.kind === "prep") {
+    if (view.type === "welcome" && info.kind === "prep") {
       return "<p class=\"banner noprint\">Today is day " + info.day + ". <a href=\"#/today\">Continue</a></p>";
     }
-    if (view.type === "guide" && info.kind === "before") {
+    if (view.type === "welcome" && info.kind === "before") {
       return "<p class=\"banner\">Begins " + esc(formatLong(start)) + ", in " + info.daysUntil + " day" + (info.daysUntil === 1 ? "" : "s") + ". <a href=\"#/day/1\">Preview day 1</a></p>";
     }
     return "";
@@ -395,7 +407,7 @@
       const trimmed = line.trim();
       const pair = splitResponse(trimmed);
       if (pair) {
-        return "<li><span class=\"inv\">" + esc(pair.inv) + "</span><span class=\"resp\">" + esc(pair.resp) + "</span></li>";
+        return "<li><span class=\"inv\">" + esc(pair.inv) + "</span> <span class=\"resp\">" + esc(pair.resp) + "</span></li>";
       }
       if (/^(V\.|R\.)/i.test(trimmed)) return "<li class=\"vr\">" + esc(trimmed) + "</li>";
       if (/^Let us pray/i.test(trimmed) || trimmed.length > 160) return "<li class=\"collect\">" + esc(trimmed) + "</li>";
@@ -531,6 +543,8 @@
       : "";
     const when = dayDate ? "<p class=\"when\">" + esc(formatLong(dayDate)) + "</p>" : "";
     const src = sourceOf(day.ref);
+    const parts = day.parts.length && day.parts[0].t === "h" && day.parts[0].x === day.ref
+      ? day.parts.slice(1) : day.parts;
     const latin = latinBox.checked;
     const toc = ["<a href=\"#reading\">Reading</a>"].concat(day.prayers.map(function (key) {
       return "<a href=\"#prayer-" + key + "\">" + esc(SHORT[key] || key) + "</a>";
@@ -548,7 +562,7 @@
       "<p class=\"kicker\">Reading</p>" +
       "<h3 class=\"cite\">" + esc(day.ref) + "</h3>" +
       (src ? "<p class=\"source\">" + esc(src) + "</p>" : "") +
-      renderParts(day.parts) +
+      renderParts(parts) +
       "</section>" +
       "<p class=\"rule\" aria-hidden=\"true\">✦</p>" +
       "<p class=\"kicker\">Prayers</p>" +
@@ -606,8 +620,7 @@
       "</article>";
   }
 
-  function renderGuide() {
-    const start = getStart();
+  function buildExplanation() {
     const now = today();
     const upcoming = DATA.feasts.map(function (f) {
       return { feast: f, date: nextOccurrence(f.month, f.day, now) };
@@ -622,7 +635,7 @@
       const to = Number(range[2]);
       const names = phase.prayers.map(function (k) { return SHORT[k] || k; }).join(" · ");
       const list = DATA.days.filter(function (d) { return d.n >= from && d.n <= to; }).map(function (d) {
-        return "<li><a href=\"#/day/" + d.n + "\">Day " + d.n + "</a> — " + esc(d.ref) + "</li>";
+        return "<li><a href=\"#/day/" + d.n + "\" data-action=\"close-settings\">Day " + d.n + "</a> — " + esc(d.ref) + "</li>";
       }).join("");
       const blurb = phase.intro && phase.intro[0] ? "<p>" + rich(phase.intro[0]) + "</p>" : "";
       return "<article class=\"phase\">" +
@@ -633,14 +646,22 @@
         "<details><summary>Readings in this period</summary><ol class=\"daylist\">" + list + "</ol></details>" +
         "</article>";
     }).join("");
-    return "<article class=\"sheet\">" + banner({ type: "guide" }) +
+    explanation.innerHTML =
       "<p class=\"kicker\">The preparation</p>" +
-      "<h2>Thirty-three days, then the act</h2>" +
+      "<h3>Thirty-three days, then the act</h3>" +
       "<p class=\"guide-lead\">St. Louis asks for twelve days to empty oneself of the spirit of the world, then three weeks: to know oneself, to know Mary, and to know Jesus Christ. On the day after the thirty-third, the consecration is made — best of all on a feast of Our Lady. He preferred the Annunciation.</p>" +
       "<p class=\"kicker\">Coming feasts</p>" +
       "<div class=\"feast-row\">" + chips + "</div>" +
       "<p class=\"hint\">Choosing a feast sets the consecration day. Preparation begins 33 days before. If 25 March falls in Holy Week, the Annunciation is transferred: use that date as your end date.</p>" +
-      "<div class=\"phases\">" + cards + "</div>" +
+      "<div class=\"phases\">" + cards + "</div>";
+  }
+
+  function renderWelcome() {
+    return "<article class=\"sheet\">" + banner({ type: "welcome" }) +
+      "<p class=\"kicker\">Begin here</p>" +
+      "<h2>Thirty-three days with Mary</h2>" +
+      "<p class=\"guide-lead\">St. Louis de Montfort’s preparation: Scripture, <em>The Imitation of Christ</em>, and his own <em>True Devotion</em>, with the hymns and litanies of each week. The page will open to the right day each time you return.</p>" +
+      "<button type=\"button\" class=\"primary noprint\" data-action=\"settings\">Choose your dates</button>" +
       "</article>";
   }
 
@@ -653,7 +674,7 @@
     lastHash = hash;
     if (view.type === "day") main.innerHTML = renderDay(view.n);
     else if (view.type === "consecration") main.innerHTML = renderConsecration(!!view.renewal);
-    else main.innerHTML = renderGuide();
+    else main.innerHTML = renderWelcome();
     updateChrome(view);
     if (hashChanged && opts.focus) {
       window.scrollTo(0, 0);
@@ -667,7 +688,7 @@
       return "<option value=\"" + f.month + "-" + f.day + "\">" + f.day + " " + MONTHS[f.month - 1] + " — " + esc(f.name) + preferred + "</option>";
     }).join("");
 
-    let jump = "<option value=\"guide\">Overview</option>";
+    let jump = "<option value=\"welcome\">Introduction</option>";
     DATA.phases.forEach(function (phase) {
       const range = phase.days.match(/(\d+)\D+(\d+)/);
       const from = Number(range[1]);
@@ -697,38 +718,45 @@
   latinBox.checked = load(KEY_LATIN, "") === "1";
   applySize(load(KEY_SIZE, "md"));
   syncInputs();
+  buildExplanation();
+  render();
+  if (!getStart()) openSettings();
+
+  $("settings-btn").addEventListener("click", openSettings);
+  $("close-settings").addEventListener("click", closeSettings);
+  settingsDialog.addEventListener("click", function (e) {
+    if (e.target === settingsDialog) closeSettings();
+  });
 
   startInput.addEventListener("change", function () {
     const d = parseISO(startInput.value);
-    if (!d) { remove(KEY_START); syncInputs(); go("#/guide"); return; }
+    if (!d) { remove(KEY_START); syncInputs(); go("#/welcome"); return; }
     save(KEY_START, iso(d));
     syncInputs();
+    closeSettings();
     go("#/today");
   });
   endInput.addEventListener("change", function () {
     const d = parseISO(endInput.value);
-    if (!d) { remove(KEY_START); syncInputs(); go("#/guide"); return; }
+    if (!d) { remove(KEY_START); syncInputs(); go("#/welcome"); return; }
     save(KEY_START, iso(addDays(d, -33)));
     syncInputs();
+    closeSettings();
     go("#/today");
   });
   feastSelect.addEventListener("change", function () {
     if (!feastSelect.value) return;
     const parts = feastSelect.value.split("-");
     const end = nextOccurrence(Number(parts[0]), Number(parts[1]), today());
-    save(KEY_START, iso(addDays(end, -33)));
-    syncInputs();
-    go("#/today");
+    setStart(addDays(end, -33));
   });
   $("begin-today").addEventListener("click", function () {
-    save(KEY_START, iso(today()));
-    syncInputs();
-    go("#/today");
+    setStart(today());
   });
   $("clear-dates").addEventListener("click", function () {
     remove(KEY_START);
     syncInputs();
-    go("#/guide");
+    go("#/welcome");
   });
   latinBox.addEventListener("change", function () {
     save(KEY_LATIN, latinBox.checked ? "1" : "0");
@@ -740,38 +768,36 @@
   $("prev").addEventListener("click", function () { step(-1); });
   $("next").addEventListener("click", function () { step(1); });
   $("today-btn").addEventListener("click", function () { go("#/today"); });
-  $("guide-btn").addEventListener("click", function () { go("#/guide"); });
   jumpSelect.addEventListener("change", function () {
     const v = jumpSelect.value;
-    if (v === "guide") go("#/guide");
+    if (v === "welcome") go("#/welcome");
     else if (v === "34") go("#/consecration");
     else go("#/day/" + v);
   });
 
   function step(dir) {
     const view = activeView();
-    const i = view.type === "guide" ? 0 : view.type === "consecration" ? 34 : view.n;
+    const i = view.type === "welcome" ? 0 : view.type === "consecration" ? 34 : view.n;
     const n = i + dir;
-    if (n <= 0) go("#/guide");
+    if (n <= 0) go("#/welcome");
     else if (n >= 34) go("#/consecration");
     else go("#/day/" + n);
   }
 
-  main.addEventListener("click", function (e) {
+  function handleAction(e) {
     const btn = e.target.closest("[data-action], [data-feast]");
     if (!btn) return;
     if (btn.dataset.feast) {
       const parts = btn.dataset.feast.split("-");
       const end = nextOccurrence(Number(parts[0]), Number(parts[1]), today());
       setStart(addDays(end, -33));
-      go("#/today");
       return;
     }
-    if (btn.dataset.action === "print") {
-      window.print();
-      return;
-    }
-    if (btn.dataset.action === "prayed") {
+    const action = btn.dataset.action;
+    if (action === "settings") { openSettings(); return; }
+    if (action === "close-settings") { closeSettings(); return; }
+    if (action === "print") { window.print(); return; }
+    if (action === "prayed") {
       const start = getStart();
       if (!start) return;
       const day = Number(btn.dataset.day);
@@ -781,7 +807,9 @@
       btn.textContent = on ? "Prayed" : "Mark this day as prayed";
       updateChrome(activeView());
     }
-  });
+  }
+  main.addEventListener("click", handleAction);
+  settingsDialog.addEventListener("click", handleAction);
   main.addEventListener("input", function (e) {
     if (e.target.id !== "signer") return;
     const value = e.target.value;
@@ -791,7 +819,7 @@
   });
 
   document.addEventListener("keydown", function (e) {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (settingsDialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
     const tag = e.target.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
     if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
